@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -35,9 +34,6 @@ public class Product {
     @Column(name = "price", nullable = false, precision = 19, scale = 2)
     private BigDecimal price;
 
-    @Version
-    private Long version;
-
     //Созддадим приватный конструктор
     private Product(String name, Integer availableQuantity, BigDecimal price) {
         this.name = name;
@@ -49,41 +45,80 @@ public class Product {
     //Создание объекта данного класса идет через статичный фабричный метод
     public static Product createProduct(String name, Integer availableQuantity, BigDecimal price) {
 
-        if (availableQuantity == null || availableQuantity <= 0) {
-            throw new IllegalArgumentException("Количестов доступных единиц товара, не может быть отрицательно или нуль.");
-        }
+        // Проверка названия (обязательное)
+        validateName(name);
 
-        if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("Цена не может быть отрицательноый..");
-        }
+        // Провеока количества
+        validateQuantity(availableQuantity);
 
+        //Проверка цены (обхяательна)
+        validatePrice(price);
+
+        //Создаем не посредтвенно объект , после всех проверок
         return new Product(name, availableQuantity, price);
     }
 
-    //Внедряем некоторую логику сюда, чтоб не делать это в сервисе
-
-    //Проверяем кол-во заказываемого товара с тем, что у нас есть фактически
-    // Если заказываемого больше, то выкидываем исключение
-    public void reserve(int quantity) {
-        if (this.availableQuantity < quantity) {
-            throw new IllegalStateException("Количество quantity превышает имеющейся в наличии.");
+    /**
+     * Проверка корректности названия товара.
+     */
+    private static void validateName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Название товара не может быть пустым");
         }
-        this.availableQuantity -= quantity;
-        this.reservedQuantity += quantity;
+
+        if (name.length() > 255) {
+            throw new IllegalArgumentException("Название товара не может быть длиннее 255 символов");
+        }
     }
 
-    //После подтведждения оплаты списываем со с остатков
-    public void confirmPayment(int quantity) {
-        if (this.reservedQuantity < quantity) {
-            throw new IllegalStateException("Ошибка состояния резеравов.");
+    /**
+     * Проверка корректности количества товара.
+     * Не может быть null и меньше нуля
+     */
+    private static void validateQuantity(Integer quantity) {
+        if (quantity == null || quantity < 0) {
+            throw new IllegalArgumentException("Количестов товара не может быть null" +
+                    " или отрицательным: " + quantity);
         }
-        this.reservedQuantity -= quantity;
     }
 
-    //Здесь происходит возврат с резерва в фактическое жоступное количество
-    public void releaseReserve(int quantity) {
-        this.availableQuantity += quantity;
-        this.reservedQuantity -= quantity;
+    /**
+     * Проверка корректности цены товара.
+     */
+    private static void validatePrice(BigDecimal price) {
+        if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Цена товара не может быть null " +
+                    "и она должна быть больше нуля: " + price);
+        }
+
+        if (price.scale() > 2) {
+            throw new IllegalArgumentException("Цена не может иметь больге 2 знаков после запятой: " + price);
+        }
+    }
+
+
+    // Некоторые методы оставляем, для чтения (бизне-логика)
+
+    //Проверяем, есть ли в наличии товар
+    public boolean isInStock() {
+        return this.availableQuantity > 0;
+    }
+
+    //Получаем оющее количетво товара (дотупное + зарезервированное)
+    // Нужна для аналитики
+    public Integer getTotalQuantity() {
+        return this.availableQuantity + this.reservedQuantity;
+    }
+
+    //Проверка достаточно ли товара для резервирования
+    //Используем для валидации, перед выполнением атомарного UPDATE
+    public boolean hasEnoughStock(int quantity) {
+        return this.availableQuantity >= quantity;
+    }
+
+    //Проверка, есть ли товар вообще на складе, не закончился
+    public boolean isOutOfStock() {
+        return this.availableQuantity == 0 && this.reservedQuantity == 0;
     }
 
 }

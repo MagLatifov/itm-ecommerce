@@ -1,9 +1,9 @@
 package org.example.itmecommerce.domain;
 
 public enum OrderStatus {
-    NEW,
-    RESERVED,
-    PAID,
-    CANCELLED,
-    EXPIRED
+    NEW, // Новый заказ
+    RESERVED, // Зарезервировано или Забранировано
+    PAID, // Оплачено
+    CANCELLED, // Отменено
+    EXPIRED // Срок действия истечен
 }
