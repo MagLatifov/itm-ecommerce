@@ -50,7 +50,7 @@ public class Order {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    //Делаем потваьный конструтор, чтоб создавать объект данного класса через фабричный метод
+    //Делаем приватный конструктор, чтоб создавать объект данного класса через фабричный метод
     private Order(Long productId, Integer quantity, BigDecimal unitPrice, OrderStatus status) {
         this.productId = productId;
         this.quantity = quantity;
@@ -58,14 +58,14 @@ public class Order {
         this.status = status;
         this.createdAt = LocalDateTime.now();
 
-        //Вычисляем тоговуюс сумму сразу, испольщуем безопасное округление
+        //Вычисляем итоговую сумму сразу, используем безопасное округление
         this.totalPrice = unitPrice.multiply(BigDecimal.valueOf(quantity))
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
     /**
-     * Фабричный метод. Который сохдает заказ в системе.
-     * Принимает текушаю цену товара из Product  и фиксирует ее
+     * Фабричный метод. Который создает заказ в системе.
+     * Принимает текущую цену товара из Product и фиксирует ее
      */
     public static Order createReservation(Long productId, Integer quantity, BigDecimal currentProductPrice) {
         if (quantity <= 0) {
@@ -83,7 +83,7 @@ public class Order {
 
     }
 
-    //Метод чтоб можно было поменять статус
+    //Метод, чтоб можно было поменять статус
     public void changeStatus(OrderStatus newStatus) {
         this.status = newStatus;
     }

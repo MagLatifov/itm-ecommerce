@@ -13,14 +13,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-//Репозиотрий для работы с таьлицей заказов
+//Репозиторий для работы с таблицей заказов
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
     //Найти все просроченные резервы
-    //Он нужен для фоновой задачи, которая будет через какое то время искать
-    //заказы ос статусом RESERVED, созданные более 15 минут назад
-    //Ищем сначала со статусом RESERVED
+    //Он нужен для фоновой задачи, которая будет через какое-то время искать
+    // заказы ос статусом RESERVED, созданные более 15 минут назад.
+    // Ищем сначала со статусом RESERVED
     //И затем, где createdAt < (текущее время - 15 минут)
     //Возвращаем этот список
     @Query("SELECT o FROM Order o WHERE o.status = :status AND o.createdAt < :threshold")
@@ -48,12 +48,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
 
     //Поиск заказа по ID и статусу
-    //Нужно когда назодим заказ и убеждаемся , что он в нужном статусе
-    //Например, при оплате хотим найти заказ и убедиться , что он находится в статусе RESERVED
+    //Нужно когда находим заказ и убеждаемся, что он в нужном статусе
+    //Например, при оплате хотим найти заказ и убедиться, что он находится в статусе RESERVED
     Optional<Order> findByIdAndStatus(Long id, OrderStatus status);
 
     //Найти все заказы по productId
-    //Нужно бывает для админки , аналитики , чтобы посмотреть
+    //Нужно для админки, аналитики, чтобы посмотреть
     //все заказы конкретного товара
     List<Order> findByProductId(Long productId);
 
@@ -65,17 +65,17 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     //Нужен для статистики, мониторинга ....
     long countByStatus(OrderStatus status);
 
-    //Подсчитать обзую сумму заказаов в определеном статусе
+    //Подсчитать общую сумму заказов в определенном статусе
     @Query("SELECT SUM(o.totalPrice) FROM Order o WHERE o.status = :status")
     BigDecimal getSumTotalPriceByStatus(@Param("status") OrderStatus status);
 
     // Заказы созданные после указанной даты
-    // Нужен для аналитики, допустим показать закзаы созданные за цеоый дент или за послений час...
-    // За последний час, расчитываем так: LocalDateTime.now().minusHours(1)
+    // Нужен для аналитики, допустим показать заказы созданные за целый день или за последний час...
+    // За последний час, рассчитываем так: LocalDateTime.now().minusHours(1)
     List<Order> findByCreatedAtAfter(LocalDateTime createdAt);
 
-    //Метод возвразает заказы созданные между двумя датами
-    // Показывает заказы за опрнднлнный период, нужет для мониторинга
+    //Метод возвращает заказы созданные между двумя датами.
+    // Показывает заказы за определенный период, нужен для мониторинга
     // Допустим вычисляем вот так start = LocalDate.now().minusDays(1).atStartOfDay()
     // И end = LocalDate.now().atStartOfDay()
     List<Order> findByCreatedAtBetween(LocalDateTime start, LocalDateTime end);

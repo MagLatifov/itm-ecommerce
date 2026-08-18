@@ -11,12 +11,15 @@ import java.time.LocalDateTime;
  * Конфигурация для сервиса истечения резервов.
  * Значения берутся из application.yml
  */
-
-@Component
 @ConfigurationProperties(prefix = "order.expiration")
 @Getter
 @Setter
 public class OrderExpirationProperties {
+
+    /**
+     * Cron-выражение для запуска задачи.
+     */
+    private String cron = "0 * * * * *";
 
     /**
      * Время резервирования в минутах.
@@ -53,8 +56,8 @@ public class OrderExpirationProperties {
     /**
      * Вычислить максимальное количество заказов для обработки за один запуск.
      */
-    public int getMaxOrdersPerRun() {
+/*    public int getMaxOrdersPerRun() {
         return batchSize * maxBatchesPerRun;
-    }
+    }*/
 
 }

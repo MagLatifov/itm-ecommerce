@@ -34,7 +34,7 @@ public class Product {
     @Column(name = "price", nullable = false, precision = 19, scale = 2)
     private BigDecimal price;
 
-    //Созддадим приватный конструктор
+    //Создадим приватный конструктор
     private Product(String name, Integer availableQuantity, BigDecimal price) {
         this.name = name;
         this.availableQuantity = availableQuantity;
@@ -48,13 +48,13 @@ public class Product {
         // Проверка названия (обязательное)
         validateName(name);
 
-        // Провеока количества
+        // Проверка количества
         validateQuantity(availableQuantity);
 
-        //Проверка цены (обхяательна)
+        //Проверка цены (обязательна)
         validatePrice(price);
 
-        //Создаем не посредтвенно объект , после всех проверок
+        //Создаем непосредственно объект, после всех проверок
         return new Product(name, availableQuantity, price);
     }
 
@@ -86,31 +86,28 @@ public class Product {
      * Проверка корректности цены товара.
      */
     private static void validatePrice(BigDecimal price) {
-        if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Цена товара не может быть null " +
                     "и она должна быть больше нуля: " + price);
         }
 
-        if (price.scale() > 2) {
-            throw new IllegalArgumentException("Цена не может иметь больге 2 знаков после запятой: " + price);
+        if (price.remainder(new BigDecimal("0.01")).compareTo(BigDecimal.ZERO) != 0) {
+            throw new IllegalArgumentException("Цена не может иметь больше 2-х знаков после запятой: " + price);
         }
     }
-
-
-    // Некоторые методы оставляем, для чтения (бизне-логика)
 
     //Проверяем, есть ли в наличии товар
     public boolean isInStock() {
         return this.availableQuantity > 0;
     }
 
-    //Получаем оющее количетво товара (дотупное + зарезервированное)
+    //Получаем общее количество товара (доступное + зарезервированное)
     // Нужна для аналитики
     public Integer getTotalQuantity() {
         return this.availableQuantity + this.reservedQuantity;
     }
 
-    //Проверка достаточно ли товара для резервирования
+    //Проверка достаточно ли товара для резервирования.
     //Используем для валидации, перед выполнением атомарного UPDATE
     public boolean hasEnoughStock(int quantity) {
         return this.availableQuantity >= quantity;

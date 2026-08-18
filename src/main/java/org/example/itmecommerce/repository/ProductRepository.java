@@ -27,7 +27,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     // -- Если условие не выполняется, не обновляем ничего и возвращаем 0 (Неудача)
     // Здесь в данном случаем обновление поля version происходит автоматически с помощью
     // аннотации @Version, также проверяется version
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Product p SET p.availableQuantity = p.availableQuantity - :quantity, " +
             "p.reservedQuantity = p.reservedQuantity + :quantity " +
             "WHERE p.id = :id AND p.availableQuantity >= :quantity")
@@ -37,26 +37,26 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     //Атомарно подтверждаем, также факт оплаты и списание зарезервированного товара
     //Пользователь оплатил заказ, списываем зарезервированный товар
     //Товар просто убирается из резерва
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Product p SET p.reservedQuantity = p.reservedQuantity - :quantity " +
             "WHERE p.id = :id AND p.reservedQuantity >= :quantity")
     int confirmPayment(@Param("id") Long id,
                        @Param("quantity") int quantity);
 
-    //Атомарно также желаем возрат резерва (отмена заказа или истечение срока резерва)
+    //Атомарно также делаем возврат резерва (отмена заказа или истечение срока резерва)
     //Происходит, когда отмененный или истек срок резерва (15 минут, как по условию, без оплаты)
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Product p SET p.availableQuantity = p.availableQuantity + :quantity, " +
             "p.reservedQuantity = p.reservedQuantity - :quantity " +
             "WHERE p.id = :id AND p.reservedQuantity >= :quantity")
     int releaseReservationProduct(@Param("id") Long id,
                                   @Param("quantity") int quantity);
 
-    //Найти товар по ID с пессимистической блокировкой
-    //Это нужно бывает , когда например останется одна единица товара, то
-    // когда два польщователя одновременно пытаются купить последнюю единицу товара,
-    // нужно гарантировать, что только один из них успее его купить
-    // Вообще используется, если есть сложная бизнес логика (наппример расчитываем там скидку и т.д.)
+    //Найти товар по ID с пессимистической блокировкой.
+    //Это нужно, когда например останется одна единица товара, то
+    // когда два пользователя одновременно пытаются купить последнюю единицу товара,
+    // нужно гарантировать, что только один из них успеет его купить
+    // Вообще используется, если есть сложная бизнес логика (например рассчитываем там скидку и т.д.)
     // Если нужно прочитать данные и гарантировать, что они не изменяться
     // Когда нужно сделать несколько операций с одним товаром в рамках одной транзакции
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -65,8 +65,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     //Методы для аналитики или для админки
 
-    //Метод который возращает все товары с нулевым остатком
-    // Нужен бывает , когда есть необходимость показать товары которые закончились
+    //Метод, который возвращает все товары с нулевым остатком.
+    // Нужен бывает, когда есть необходимость показать товары которые закончились
     @Query("SELECT p FROM Product p WHERE p.availableQuantity = 0")
     List<Product> findAllAvailable();
 
@@ -75,13 +75,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("SELECT SUM(p.availableQuantity) FROM Product p")
     Long getTotalAvailableQuantity();
 
-    // Подсчитаем обзее количество зарезервированных товаров
+    // Подсчитаем общее количество зарезервированных товаров
     @Query("SELECT SUM(p.reservedQuantity) FROM Product p")
     Long getTotalReservedQuantity();
 
     /**
      * Находим все товары с нулевым остатком
-     * Данный метод нужен , что показывать какие товары закончились
+     * Данный метод нужен, что показывать какие товары закончились
      */
     @Query("SELECT p FROM Product p WHERE p.availableQuantity = 0")
     List<Product> findOutOfStockProducts();

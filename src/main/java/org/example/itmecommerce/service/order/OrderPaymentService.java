@@ -107,7 +107,7 @@ public class OrderPaymentService {
      */
     private OrderResponse handleSuccessfulPayment(Order order) {
         log.info("Оплата заказа #{} успешна", order.getId());
-        //Атомарно списываем зарезервированый товар
+        //Атомарно списываем зарезервированный товар
         int updatedRows = productRepository.confirmPayment(
                 order.getProductId(),
                 order.getQuantity()
@@ -123,7 +123,10 @@ public class OrderPaymentService {
         orderRepository.save(order);
 
         // Публикуем событие
-        eventPublisher.publishEvent(new OrderPaidEvent(order.getId()));
+        eventPublisher.publishEvent(new OrderPaidEvent(
+                order.getId(),
+                order.getTotalPrice()
+        ));
         return orderMapper.toResponse(order);
 
     }
@@ -135,7 +138,7 @@ public class OrderPaymentService {
 
         log.warn("Оплата заказа #{} не удалась, отменяем резерв", order.getId());
 
-        //Атомарно возращаем товар на склад
+        //Атомарно возвращаем товар на склад
         int updatedRows = productRepository.releaseReservationProduct(
                 order.getProductId(),
                 order.getQuantity()

@@ -23,16 +23,16 @@ public class OrderReservationService {
 
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
-    private OrderMapper orderMapper;
+    private final OrderMapper orderMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     //Создаем новый заказ и резервируем товар
     // Алгоритм следующий
     // -- Атомарно уменьшаем availableQuantity и увеличиваем reservedQuantity
-    // -- Если не получилось , то есть если вернуло 0 - проверяем причину и бросаем исключение
-    // -- Получаем товар с актуальной ценой
-    // -- Создаем заказ с фиксированной ценой
-    // -- Созраняем заказ в БД
+    // -- Если не получилось, то есть если вернуло 0 - проверяем причину и бросаем исключение.
+    // -- Получаем товар с актуальной ценой.
+    // -- Создаем заказ с фиксированной ценой.
+    // -- Сохраняем заказ в БД.
     // -- Публикуем событие в Kafka (используя ApplicationEventPublisher)
     // -- Return DTO клиенту
 
@@ -41,7 +41,7 @@ public class OrderReservationService {
     @Transactional
     public OrderResponse reserveProduct(ReserveRequest request) {
 
-        log.info("Резервирвирование товара {} (количетво: {})",
+        log.info("Резервирование товара {} (количество: {})",
                 request.productId(), request.quantity());
 
         // Атомарно резервируем товар. БД проверяет availableQuantity >= quantity
@@ -50,7 +50,7 @@ public class OrderReservationService {
                 request.quantity()
         );
 
-        //Проверяем рещультат
+        //Проверяем результат
         if (updatedRows == 0) {
             handleReservationFailure(request.productId(), request.quantity());
         }
@@ -63,7 +63,7 @@ public class OrderReservationService {
         //Теперь создаем заказ
         // Устанавливаем статус RESERVED
         // Вычисляем total_price = unitPrice * quantity
-        // Устанадиваем createdAt = now
+        // Устанавливаем createdAt = now
         Order order = Order.createReservation(
                 product.getId(),
                 request.quantity(),
@@ -79,7 +79,9 @@ public class OrderReservationService {
         eventPublisher.publishEvent(new OrderReservedEvent(
                 order.getId(),
                 order.getProductId(),
-                order.getQuantity()
+                order.getQuantity(),
+                order.getTotalPrice(),
+                order.getCreatedAt()
         ));
 
         log.debug("Событие OrderReservedEvent опубликовано для заказа с ID: {}", order.getId());
@@ -89,7 +91,7 @@ public class OrderReservationService {
     }
 
     /**
-     * Обрабатываем неудачное резервирования.
+     * Обрабатываем, неудачное резервирования.
      * Находим причину и бросаем соответствующее исключение.
      */
     private void handleReservationFailure(Long productId, Integer requestedQuantity) {
