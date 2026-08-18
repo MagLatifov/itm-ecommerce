@@ -1,0 +1,31 @@
+spring:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop #'Это опция позволяет создать схему при старте, удаляет при остановке
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  liquibase:
+    enabled: false
+
+  kafka:
+    # Отключаем Kafka для unit тестов
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+# Отключим ShedLock для тестов
+shedlock:
+   enabled: false
+
+# Настройки для логирования тестов
+logging:
+  level:
+    org.example.itmecommerce: INFO
+    org.hibernate.SQL: WARN
+    org.testcontainers: WARN

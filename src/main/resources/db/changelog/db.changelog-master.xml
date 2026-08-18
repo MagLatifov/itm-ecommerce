@@ -9,5 +9,7 @@
     <include file="db/changelog/sql/001-create-products-and-orders.sql" relativeToChangelogFile="false"/>
     <include file="db/changelog/sql/002-add-indexes.sql" relativeToChangelogFile="false"/>
     <include file="db/changelog/sql/003-create-shedlock-table.sql" relativeToChangelogFile="false"/>
+    <include file="db/changelog/sql/004-add-pricing.sql" relativeToChangelogFile="false"/>
+    <include file="db/changelog/sql/005-add-comment-column-shedlock.sql" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>
